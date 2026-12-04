@@ -1,0 +1,37 @@
+name: Keep repository active
+
+# Unscheduled on purpose. A keep-alive that uses `schedule` is disabled by
+# the same 60-day inactivity rule it is meant to survive, and once disabled
+# its workflow_dispatch stops working too.
+#
+# poll.yml dispatches this workflow during 16:00–16:09 UTC (two of the
+# every-5-minute cron-job.org polls). It can also be run by hand.
+# Runs on any other ref list state and exit without pushing or re-enabling.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+
+      - name: Refresh activity and re-enable scheduled workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          ACTIVITY_THRESHOLD_DAYS: "30"
+        run: bash .github/scripts/keepalive.sh run

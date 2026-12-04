@@ -1,0 +1,27 @@
+name: AI Receptionist Poll Schedule
+
+# GitHub cron for the receptionist poll. The job itself is poll.yml.
+#
+# This file is the only scheduled workflow. GitHub disables every scheduled
+# workflow in a public repository after 60 days without a commit on the
+# default branch, and a disabled workflow ignores workflow_dispatch too.
+# cron-job.org calls poll.yml, so that file has no schedule and stays
+# enabled even if this one is turned off. keepalive.yml (also unscheduled)
+# turns this file back on and pushes the commit that resets the 60-day clock.
+
+on:
+  schedule:
+    # Every 5 minutes, 7 AM–10 PM PT (14:00–05:00 UTC, split across midnight).
+    # Same cron expression poll.yml used before it was split.
+    - cron: '*/5 14-23 * * *'
+    - cron: '*/5 0-4 * * *'
+
+jobs:
+  poll:
+    # Same scopes the called job declares. A reusable workflow cannot
+    # request a permission the caller does not grant.
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/poll.yml
+    secrets: inherit
