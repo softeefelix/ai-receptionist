@@ -1,16 +1,21 @@
 name: AI Receptionist Poll
 
+# No `schedule` trigger. On a public repo GitHub disables every trigger of a
+# scheduled workflow, including workflow_dispatch, after 60 days without a
+# commit. cron-job.org calls this file every 5 minutes, so it must stay
+# enabled. The cron expression now lives in schedule-poll.yml, which calls
+# this job. The last step starts keepalive.yml once a day; see README.md.
 on:
-  schedule:
-    # Every 5 minutes, 7 AM–10 PM PT (14:00–05:00 UTC, split across midnight)
-    - cron: '*/5 14-23 * * *'
-    - cron: '*/5 0-4 * * *'
-  workflow_dispatch:  # allow manual trigger from GitHub UI
+  workflow_dispatch: # cron-job.org and the GitHub UI
+  workflow_call: # schedule-poll.yml
 
 jobs:
   poll:
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    permissions:
+      contents: read
+      actions: write
 
     steps:
       - uses: actions/checkout@v4
@@ -35,3 +40,21 @@ jobs:
           DB_URL:               ${{ secrets.DB_URL }}
           JOBBER_TOKENS_JSON:   ${{ secrets.JOBBER_TOKENS_JSON }}
         run: python main.py
+
+      # Not call handling. After the poll, during 16:00–16:09 UTC only,
+      # start the unscheduled keep-alive. continue-on-error so a miss
+      # cannot fail the poll. The clock check returns in well under a second
+      # on every other run.
+      - name: Dispatch daily keep-alive
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if ! bash .github/scripts/keepalive.sh window; then
+            exit 0
+          fi
+          echo "Dispatching keepalive.yml on ${DEFAULT_BRANCH}"
+          gh workflow run keepalive.yml --ref "${DEFAULT_BRANCH}"

@@ -118,7 +118,7 @@ End Call: "Thanks so much for calling Mister Softee! Have a great day."
   6. Phone +151****7345 (Telnyx test) still points at old-prod agent 0a556e... — fine,
      no traffic, leave it.
 
-## Downstream (main.py poller — GitHub Actions, every 5 min 7a–10p PT)
+## Downstream (main.py poller — cron-job.org every 5 min; GitHub schedule is best-effort, 7a–10p PT)
   classify_call() → jobber request / email via AgentMail / ignore
   Same-day-event detector → urgent email + Slack. Repeat-caller (3+ in 4h) → Slack.
   Jobber tokens shared with softeedashboard via softy_dashboard_app_kv (race-safe).
